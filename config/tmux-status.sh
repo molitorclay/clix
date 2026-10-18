@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-blocks='▁▂▃▄▅▆▇█'
+blocks=' ▁▂▃▄▅▆▇'
 
 mem_pct=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print int((1-a/t)*100)}' /proc/meminfo)
 # /proc/stat only exposes cumulative-since-boot counters, so sample twice and take the delta.
