@@ -1,11 +1,28 @@
 #!/usr/bin/env bash
 blocks=' ▁▂▃▄▅▆▇'
 
-mem_pct=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print int((1-a/t)*100)}' /proc/meminfo)
+if [ -f /proc/meminfo ]; then
+  mem_pct=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print int((1-a/t)*100)}' /proc/meminfo)
+else
+  mem_pct=0
+fi
+
 # /proc/stat only exposes cumulative-since-boot counters, so sample twice and take the delta.
-read_cpu() { awk '/^cpu / {t=0; for(i=2;i<=NF;i++) t+=$i; print t, $5+$6; exit}' /proc/stat; }
-read t1 i1 < <(read_cpu); sleep 0.3; read t2 i2 < <(read_cpu)
-cpu_pct=$(( (t2-t1) > 0 ? 100 - (i2-i1)*100/(t2-t1) : 0 ))
+if [ -f /proc/stat ]; then
+  read_cpu() { awk '/^cpu / {t=0; for(i=2;i<=NF;i++) t+=$i; print t, $5+$6; exit}' /proc/stat; }
+  read t1 i1 < <(read_cpu); sleep 0.3; read t2 i2 < <(read_cpu)
+  dt=$(( t2-t1 )); di=$(( i2-i1 ))
+  if [ "$dt" -gt 0 ]; then
+    idle_pct=$(( di * 100 / dt ))
+    cpu_pct=$(( idle_pct > 100 ? 0 : 100 - idle_pct ))
+  else
+    cpu_pct=0
+  fi
+else
+  cpu_pct=0
+fi
+
+_file_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
 
 ai_cache="${XDG_RUNTIME_DIR:-/tmp}/claude-usage.cache"
 creds=~/.claude/.credentials.json
@@ -19,7 +36,7 @@ if [ -f "$creds" ]; then
 fi
 
 if [ "$ai_available" = 1 ]; then
-  if [ ! -f "$ai_cache" ] || [ $(( $(date +%s) - $(stat -c %Y "$ai_cache") )) -gt 120 ]; then
+  if [ ! -f "$ai_cache" ] || [ $(( $(date +%s) - $(_file_mtime "$ai_cache") )) -gt 120 ]; then
     token=$(grep -o '"accessToken":"[^"]*"' "$creds" | sed 's/"accessToken":"//;s/"//')
     curl -s \
       -H 'Accept: application/json' \
@@ -27,10 +44,7 @@ if [ "$ai_available" = 1 ]; then
       -H 'anthropic-beta: oauth-2025-04-20' \
       -H 'User-Agent: claude-cli/2.1.148 (external, cli)' \
       https://api.anthropic.com/api/oauth/usage \
-    | sed 's/.*"limits":\[//;s/\],"spend".*//' \
-    | tr ',' '\n' \
-    | sed -n 's/.*"percent":\([0-9][0-9]*\).*/\1/p' \
-    | head -2 > "$ai_cache" 2>/dev/null
+    | jq -r '.limits[:2][].percent // empty' > "$ai_cache" 2>/dev/null
   fi
   ai_session=$(sed -n '1p' "$ai_cache" 2>/dev/null)
   ai_weekly=$(sed -n '2p' "$ai_cache" 2>/dev/null)

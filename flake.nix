@@ -35,8 +35,6 @@
           '';
           lsp-servers = with pkgs; [
             nixd
-            nixfmt
-            nixfmt-tree
             pyright
             bash-language-server
             lua-language-server
@@ -130,6 +128,9 @@
                 eza
                 ripgrep
                 fd
+                jq
+                nixfmt
+                nixfmt-tree
                 pstree
                 tsplit
                 clix-bat

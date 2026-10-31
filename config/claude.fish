@@ -12,7 +12,7 @@ function claude
 
     # For -c (continue), inject agent-color into the session jsonl before launch
     # so claude picks it up on resume
-    if contains -- -c $argv
+    if contains -- -c $argv; or contains -- --continue $argv
         set -l slug (string replace -a '/' '-' $PWD)
         set -l project_dir $HOME/.claude/projects/$slug
         if test -d $project_dir

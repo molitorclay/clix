@@ -41,7 +41,9 @@ function nr
 end
 
 function __nr_packages
-    nix search nixpkgs 2>/dev/null \
+    set -l query (commandline -ct)
+    test -n "$query" || return
+    nix search nixpkgs $query 2>/dev/null \
         | sed 's/\x1b\[[0-9;]*m//g' \
         | awk '/^\* /{split($2,a,".");n=a[length(a)]} /^  /{if(n){print n"\t"substr($0,3);n=""}}'
 end
