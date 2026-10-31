@@ -148,16 +148,16 @@
                 clix-tmux
                 ;
               default = pkgs.symlinkJoin {
-                name = "clix";
-                buildInputs = [ pkgs.makeWrapper ];
-                paths = commonPaths ++ [ clix-vim ];
-                postBuild = "";
-                passthru.shellPath = clix-fish.shellPath;
-              };
-              light = pkgs.symlinkJoin {
                 name = "clix-light";
                 buildInputs = [ pkgs.makeWrapper ];
                 paths = commonPaths ++ [ clix-vim-light ];
+                postBuild = "";
+                passthru.shellPath = clix-fish.shellPath;
+              };
+              full = pkgs.symlinkJoin {
+                name = "clix";
+                buildInputs = [ pkgs.makeWrapper ];
+                paths = commonPaths ++ [ clix-vim ];
                 postBuild = "";
                 passthru.shellPath = clix-fish.shellPath;
               };
