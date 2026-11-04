@@ -111,6 +111,34 @@
                 --set SHELL "${clix-fish}/bin/fish" \
             '';
           };
+          commonPaths = with pkgs; [
+            broot
+            eza
+            ripgrep
+            fd
+            jq
+            nixfmt
+            nixfmt-tree
+            pstree
+            tsplit
+            clix-bat
+            clix-git
+            clix-tmux
+          ];
+          clix-default = pkgs.symlinkJoin {
+            name = "clix-light";
+            buildInputs = [ pkgs.makeWrapper ];
+            paths = commonPaths ++ [ clix-vim-light ];
+            postBuild = "";
+            passthru.shellPath = clix-fish.shellPath;
+          };
+          clix-full = pkgs.symlinkJoin {
+            name = "clix";
+            buildInputs = [ pkgs.makeWrapper ];
+            paths = commonPaths ++ [ clix-vim ];
+            postBuild = "";
+            passthru.shellPath = clix-fish.shellPath;
+          };
         in
         {
           apps.default = {
@@ -121,48 +149,41 @@
             type = "app";
             program = "${clix-fish}/bin/fish";
           };
-          packages =
-            let
-              commonPaths = with pkgs; [
-                broot
-                eza
-                ripgrep
-                fd
-                jq
-                nixfmt
-                nixfmt-tree
-                pstree
-                tsplit
-                clix-bat
-                clix-git
-                clix-tmux
-              ];
-            in
-            {
-              inherit
-                tsplit
-                clix-vim
-                clix-vim-light
-                clix-bat
-                clix-fish
-                clix-git
-                clix-tmux
-                ;
-              default = pkgs.symlinkJoin {
-                name = "clix-light";
-                buildInputs = [ pkgs.makeWrapper ];
-                paths = commonPaths ++ [ clix-vim-light ];
-                postBuild = "";
-                passthru.shellPath = clix-fish.shellPath;
-              };
-              full = pkgs.symlinkJoin {
-                name = "clix";
-                buildInputs = [ pkgs.makeWrapper ];
-                paths = commonPaths ++ [ clix-vim ];
-                postBuild = "";
-                passthru.shellPath = clix-fish.shellPath;
-              };
+          checks = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            vm-test = pkgs.testers.runNixOSTest {
+              name = "clix";
+              nodes.machine =
+                { pkgs, ... }:
+                {
+                  environment.systemPackages = [ clix-default pkgs.direnv ];
+                };
+              testScript = ''
+                machine.wait_for_unit("multi-user.target")
+                machine.succeed("${clix-fish}/bin/fish -c 'echo ok'")
+                machine.succeed("${clix-fish}/bin/fish -c 'type fastfetch'")
+                machine.succeed("${clix-fish}/bin/fish -c 'functions ns'")
+                machine.succeed("${clix-fish}/bin/fish -c 'functions nr'")
+                machine.succeed("${clix-fish}/bin/fish -c 'type -a ls | grep -q eza'")
+                machine.succeed("nvim --version")
+                machine.succeed("bat --version")
+                machine.succeed("eza --version")
+                machine.succeed("rg --version")
+              '';
             };
+          };
+          packages = {
+            inherit
+              tsplit
+              clix-vim
+              clix-vim-light
+              clix-bat
+              clix-fish
+              clix-git
+              clix-tmux
+              ;
+            default = clix-default;
+            full = clix-full;
+          };
         };
     };
 }
