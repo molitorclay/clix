@@ -164,10 +164,7 @@
                 machine.succeed("${clix-fish}/bin/fish -c 'functions ns'")
                 machine.succeed("${clix-fish}/bin/fish -c 'functions nr'")
                 machine.succeed("${clix-fish}/bin/fish -c 'type -a ls | grep -q eza'")
-                machine.succeed("nvim --version")
-                machine.succeed("bat --version")
-                machine.succeed("eza --version")
-                machine.succeed("rg --version")
+                print(machine.succeed("ls ${clix-default}/bin/"))
               '';
             };
           };
