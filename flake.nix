@@ -33,17 +33,6 @@
             fi
             tmux rename-window "$name" \; split-window -h \; split-window -v \; send-keys -t 2 'fastfetch' C-m \; resize-pane -t 2 -y 31
           '';
-          lsp-servers = with pkgs; [
-            nixd
-            pyright
-            bash-language-server
-            lua-language-server
-            dockerfile-language-server
-            yaml-language-server
-            taplo
-            terraform-ls
-            systemd-language-server
-          ];
           clix-neovim = pkgs.neovim.override {
             configure = {
               customRC = "luafile ${./config/vim.lua}";
@@ -51,10 +40,6 @@
           };
           clix-vim = pkgs.symlinkJoin {
             name = "clix-vim";
-            paths = [ clix-neovim ] ++ lsp-servers;
-          };
-          clix-vim-light = pkgs.symlinkJoin {
-            name = "clix-vim-light";
             paths = [ clix-neovim ];
           };
           clix-bat = pkgs.symlinkJoin {
@@ -126,13 +111,6 @@
             clix-tmux
           ];
           clix-default = pkgs.symlinkJoin {
-            name = "clix-light";
-            buildInputs = [ pkgs.makeWrapper ];
-            paths = commonPaths ++ [ clix-vim-light ];
-            postBuild = "";
-            passthru.shellPath = clix-fish.shellPath;
-          };
-          clix-full = pkgs.symlinkJoin {
             name = "clix";
             buildInputs = [ pkgs.makeWrapper ];
             paths = commonPaths ++ [ clix-vim ];
@@ -172,14 +150,12 @@
             inherit
               tsplit
               clix-vim
-              clix-vim-light
               clix-bat
               clix-fish
               clix-git
               clix-tmux
               ;
             default = clix-default;
-            full = clix-full;
           };
         };
     };
