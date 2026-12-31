@@ -19,7 +19,14 @@ end
 set -gx EDITOR nvim
 alias vim nvim
 alias vi nvim
-alias cat bat
+# Render a single markdown file with glow when printing to a terminal, otherwise bat
+function cat --wraps bat
+    if isatty stdout; and test (count $argv) -eq 1; and string match -qi -- '*.md' $argv[1]
+        glow $argv[1]
+    else
+        bat $argv
+    end
+end
 alias ls eza
 alias tree 'eza --tree -I ".git"'
 alias grep rg

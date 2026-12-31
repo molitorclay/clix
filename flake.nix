@@ -101,6 +101,7 @@
             eza
             ripgrep
             fd
+            glow
             jq
             nixfmt
             nixfmt-tree
