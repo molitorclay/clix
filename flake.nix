@@ -110,7 +110,9 @@
             clix-bat
             clix-git
             clix-tmux
-          ];
+          ]
+          # Clipboard for tmux-yank on Wayland
+          ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ wl-clipboard ];
           clix-default = pkgs.symlinkJoin {
             name = "clix";
             buildInputs = [ pkgs.makeWrapper ];
